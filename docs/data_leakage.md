@@ -56,8 +56,9 @@ health-system stays: **18,881 patients have more than one stay, covering 45,869 
 - **Risk:** `metadata/subject_splits.parquet` assigns subjects at random, so one patient's stays can
     land in both the training and the held-out split. A model can then recognize a patient rather
     than generalize.
-- **Not mitigated:** `uniquepid` is not emitted, so the output alone cannot be regrouped by patient.
-    Emitting it, or splitting by patient during extraction, would close this.
+- **Optional mitigation:** [Group stays by `uniquepid` before extraction](../README.md#keeping-a-patients-stays-in-one-split).
+    This relies on the source record linkage and leaves the default split unchanged. The MEDS output
+    alone still does not contain `uniquepid`.
 
 ### Outcomes the data states directly
 
