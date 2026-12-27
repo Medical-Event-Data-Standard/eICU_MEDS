@@ -123,6 +123,29 @@ the date of an event reveals how long until hospital discharge. See
 [docs/data_leakage.md](docs/data_leakage.md) for this and every other way the output can leak
 information, table by table.
 
+## Keeping a patient's stays in one split
+
+The default random split is by hospital stay. To group stays by patient instead, start with the
+raw release and a **fresh** output directory. Reusing a completed build can skip the split stage.
+The runner passes overrides through a shell. Choose a private, absolute path without spaces or
+shell metacharacters for a new JSON file.
+
+```bash
+SPLITS=/private/eicu/patient_splits.json
+python -m eICU_MEDS.patient_splits "$RAW_INPUT_DIR/patient.csv.gz" "$SPLITS" &&
+    meds-extract-run spec=eICU do_download=false input_dir="$RAW_INPUT_DIR" output_dir="$MEDS_OUTPUT_DIR" \
+        "overrides=['++stage_cfg.external_splits_json_fp=$SPLITS']"
+```
+
+The helper uses SHA-256 of `uniquepid` modulo 10 to assign approximately 80% of patients to
+`train`, 10% to `tuning` and 10% to `held_out`. The fractions of *stays* can differ.
+MEDS-Extract uses these external splits in place of its random fractions when all subjects
+are covered. Keep the file with the protected inputs. It contains hospital stay ids but no
+`uniquepid` values. The subject definition and event columns stay the same.
+
+[`uniquepid` comes from record linkage](https://doi.org/10.1038/sdata.2018.178), so missed or
+incorrect links can still split one person or group different people.
+
 ## Stay and site ids
 
 The id columns follow the MIMIC-IV ETL's names, so `hadm_id` is a hospital stay in both:
